@@ -42,7 +42,20 @@ if not url then
 end
 if not game:IsLoaded() then game.Loaded:Wait() end
 
-local ok, source = pcall(function() return game:HttpGet(url .. "?t=" .. tostring(os.time())) end)
+local fetchUrl = url
+local okRef, refBody = pcall(function()
+    return game:HttpGet("https://api.github.com/repos/patch-ez/patch-hub/git/ref/heads/main?t=" .. tostring(os.time()))
+end)
+if okRef and type(refBody) == "string" then
+    local sha = refBody:match('"sha"%s*:%s*"([0-9a-f]+)"')
+    if sha and #sha == 40 then
+        fetchUrl = url:gsub("/main/", "/" .. sha .. "/", 1)
+    end
+end
+local ok, source = pcall(function() return game:HttpGet(fetchUrl) end)
+if not ok or type(source) ~= "string" or #source <= 100 then
+    ok, source = pcall(function() return game:HttpGet(url .. "?t=" .. tostring(os.time())) end)
+end
 if not ok or type(source) ~= "string" or #source <= 100 then
     ok, source = pcall(function() return game:HttpGet(url) end)
 end
